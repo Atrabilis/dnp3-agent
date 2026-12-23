@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- Build toolchain: `toolchain go1.27.5` in `go.mod`. Releases were built with the `go` line (Go 1.25.0) and carried
+  its standard-library vulnerabilities (crypto/tls, crypto/x509, encoding/asn1, encoding/xml and others, reported by
+  govulncheck). The `go` line stays as the minimum.
+
+### Added
+
+- CI: `security` workflow on every push and pull request with pinned scanners: gitleaks (new commits), Semgrep
+  `p/default`, Trivy (dependencies, misconfigurations, licenses) and govulncheck. Any finding fails the check, except
+  vulnerabilities without a fixed version (only reported) and permissive licenses (only restricted or forbidden ones
+  fail).
+
+### Changed
+
+- `-version` prints `dnp3-agent <version>`, the commit and the Go toolchain (it printed the bare version). The
+  version comes from the build label (`-X main.version`, the release tag) and the commit Go stores in the binary; a
+  plain build reports `dev+<commit>`. The listener logs the same version.
+- Release assets: one `SHA256SUMS` for both binaries and an SPDX SBOM (`sbom.spdx.json`), besides the one `.sha256`
+  per binary that deployments use. Binaries are built with the tag as their version, and the release fails if
+  `-version` does not report it. The tag input of a manual run goes through `env:` (it was expanded inside `run:`).
+- Workflows reference actions by commit SHA instead of mutable tags, and run with read-only permissions unless they
+  publish.
+
 ## v0.1.1 (2026-11-25)
 
 - The outstation's restart (IIN1.7) and need-time (IIN1.4) indications are logged once per session instead of on

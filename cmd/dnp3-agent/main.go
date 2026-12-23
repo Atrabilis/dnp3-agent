@@ -30,8 +30,6 @@ import (
 	"github.com/atrabilis/relay-events/storage/postgres_events"
 )
 
-var version = "dev"
-
 func main() {
 	configPath := flag.String("configPath", "", "Path to the YAML config file")
 	envPath := flag.String("envPath", "/etc/dnp3-agent/dnp3-agent.env", "Path to the dotenv file with the output credentials")
@@ -42,7 +40,7 @@ func main() {
 	showVersion := flag.Bool("version", false, "Print the version and exit")
 	flag.Parse()
 	if *showVersion {
-		fmt.Println(version)
+		printVersion()
 		return
 	}
 	if *configPath == "" {
@@ -162,7 +160,7 @@ func runListen(cfg *Config, d *Device, o master.Options, envPath, metricsFile st
 			<-done
 		}()
 	}
-	log.Printf("listening to device %q (%s:%d, outstation %d), agent %s", d.Name, d.Host, d.Port, d.Outstation, version)
+	log.Printf("listening to device %q (%s:%d, outstation %d), agent %s", d.Name, d.Host, d.Port, d.Outstation, agentVersion())
 	timeout := o.Timeout
 	if timeout <= 0 {
 		timeout = 5 * time.Second

@@ -2,6 +2,8 @@ module github.com/atrabilis/dnp3-agent
 
 go 1.25.0
 
+toolchain go1.27.5
+
 require (
 	github.com/atrabilis/relay-events v0.1.0
 	github.com/jackc/pgx/v5 v5.13.0
