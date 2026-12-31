@@ -30,12 +30,14 @@ The only messages it sends are reads, application confirmations and link status 
 ## Usage
 
 ```bash
-dnp3-agent -configPath plant.yml -device recloser -mode check     # read-only: class 0 state and IIN, as JSON lines
-dnp3-agent -configPath plant.yml -device recloser -mode listen -metricsFile /var/lib/node_exporter/textfile_collector/relay_events_recloser.prom
-dnp3-agent -configPath plant.yml -checkConfig
+dnp3-agent --config plant.yml --device recloser --mode check   # read-only: class 0 state and IIN, as JSON lines
+dnp3-agent --config plant.yml --device recloser --mode listen --metrics-file /var/lib/node_exporter/textfile_collector/relay_events_recloser.prom
+dnp3-agent --config plant.yml --check-config
 ```
 
-Configuration: [`configs/example.yml`](configs/example.yml). Run `-mode listen` as a long-running service; it exits on
+The old names of the options (`-configPath`, `-envPath`, `-checkConfig` and `-metricsFile`) still work and print a notice.
+
+Configuration: [`configs/example.yml`](configs/example.yml). Run `--mode listen` as a long-running service; it exits on
 SIGTERM, or with status 1 when the outstation answers with another address or rejects the class reads (configuration
 mismatch). Metrics: `relay_events_*` (see relay-events).
 

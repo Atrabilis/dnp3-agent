@@ -27,7 +27,7 @@ devices:
       6: CO Total
 
 # Events table; layout and indexes in sql/events.sql of github.com/atrabilis/relay-events. Credentials come from the
-# environment variables named here (loaded from -envPath).
+# environment variables named here (loaded from --env-file).
 output:
   postgres_events:
     host_env: "PG_HOST"

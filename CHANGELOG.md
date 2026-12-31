@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.0 (2026-12-31)
+
+### Changed
+
+- Options are written in lowercase with dashes, as GNU programs do: `--config` (was `configPath`), `--env-file` (`envPath`), `--check-config` (`checkConfig`) and `--metrics-file` (`metricsFile`). The old names still work and print a notice.
+
 ## v0.2.0 (2026-12-23)
 
 ### Security

@@ -31,20 +31,20 @@ import (
 )
 
 func main() {
-	configPath := flag.String("configPath", "", "Path to the YAML config file")
-	envPath := flag.String("envPath", "/etc/dnp3-agent/dnp3-agent.env", "Path to the dotenv file with the output credentials")
+	configPath := flag.String("config", "", "Path to the YAML config file")
+	envPath := flag.String("env-file", "/etc/dnp3-agent/dnp3-agent.env", "Path to the dotenv file with the output credentials")
 	mode := flag.String("mode", "listen", "listen, check or check-events")
 	deviceName := flag.String("device", "", "Device to use")
-	metricsFile := flag.String("metricsFile", "", "Prometheus textfile for the listener metrics")
-	checkConfig := flag.Bool("checkConfig", false, "Validate the config file and exit")
+	metricsFile := flag.String("metrics-file", "", "Prometheus textfile for the listener metrics")
+	checkConfig := flag.Bool("check-config", false, "Validate the config file and exit")
 	showVersion := flag.Bool("version", false, "Print the version and exit")
-	flag.Parse()
+	_ = parseOptions(flag.CommandLine, os.Args[1:], os.Stderr) // exits by itself on error
 	if *showVersion {
 		printVersion()
 		return
 	}
 	if *configPath == "" {
-		log.Fatal("-configPath is required")
+		log.Fatal("--config is required")
 	}
 	cfg, err := Load(*configPath)
 	if err != nil {
