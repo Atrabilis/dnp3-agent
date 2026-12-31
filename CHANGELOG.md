@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.1 (2026-12-31)
+
+### Fixed
+
+- Events that the outstation lost while the agent was disconnected are recorded as a `gap`. Before, an overflow reported at the start of a session was only logged.
+- An overflow is one `gap`, however long the outstation keeps the indication set. Before, every poll added a row.
+
 ## v0.4.0 (2026-12-31)
 
 ### Changed

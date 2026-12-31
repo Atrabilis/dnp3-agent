@@ -184,6 +184,49 @@ func TestNeedTimeAndOverflowFlags(t *testing.T) {
 	}
 }
 
+// Events lost while the agent was disconnected are a gap; the bit staying set does not add more.
+func TestOverflowAfterReconnectionIsOneGap(t *testing.T) {
+	os1 := newFakeOutstation(t, 3, 1)
+	setIIN := func(iin uint16) { os1.mu.Lock(); os1.iin = iin; os1.mu.Unlock() }
+	polls := func(n int) {
+		before, _ := os1.counts()
+		waitFor(t, "more polls", func() bool { reads, _ := os1.counts(); return reads >= before+n })
+	}
+	t0 := time.Date(2026, 11, 23, 18, 0, 0, 0, time.UTC)
+	os1.addEvent(5, true, t0)
+	sink := listentest.NewMemSink()
+	r := start(opts(os1.port()), sink)
+	waitFor(t, "first event", func() bool { return len(values(sink, "SigOpen")) == 1 })
+	if err := r.stop(); err != nil {
+		t.Fatal(err)
+	}
+
+	// The buffer overflows while nobody listens, and the bit stays set for several polls.
+	setIIN(dnp3.IINEventBufferOverflow)
+	os1.addEvent(5, false, t0.Add(time.Hour))
+	r = start(opts(os1.port()), sink)
+	waitFor(t, "second event", func() bool { return len(values(sink, "SigOpen")) == 2 })
+	os1.addEvent(5, true, t0.Add(2*time.Hour))
+	waitFor(t, "third event", func() bool { return len(values(sink, "SigOpen")) == 3 })
+	polls(5)
+	if n := sink.Count(listen.KindGap); n != 1 {
+		t.Errorf("%d gaps after one overflow, want 1", n)
+	}
+
+	// A new overflow, after the bit was cleared, is another gap.
+	setIIN(0)
+	polls(5)
+	setIIN(dnp3.IINEventBufferOverflow)
+	waitFor(t, "a second gap", func() bool { return sink.Count(listen.KindGap) == 2 })
+	polls(5)
+	if err := r.stop(); err != nil {
+		t.Fatal(err)
+	}
+	if n := sink.Count(listen.KindGap); n != 2 {
+		t.Errorf("%d gaps after two overflows, want 2", n)
+	}
+}
+
 func TestAddressMismatchStopsForGood(t *testing.T) {
 	os1 := newFakeOutstation(t, 3, 1)
 	os1.srcAddr = 9

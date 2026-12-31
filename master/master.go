@@ -91,8 +91,8 @@ func Source(o Options) listen.Source {
 type source struct{ o Options }
 
 // Start connects and runs one session in the background.
-func (s *source) Start(ctx context.Context, _ listen.State) (listen.Session, error) {
-	ss := &session{o: s.o, items: make(chan listen.Item), stop: make(chan struct{}), exit: listen.ExitOK}
+func (s *source) Start(ctx context.Context, last listen.State) (listen.Session, error) {
+	ss := &session{o: s.o, resuming: last.Epoch > 0, items: make(chan listen.Item), stop: make(chan struct{}), exit: listen.ExitOK}
 	ss.wg.Add(1)
 	go ss.run(ctx)
 	return ss, nil
@@ -115,6 +115,8 @@ type session struct {
 	snap          *Telemetry // class 0 snapshot being assembled (nil outside a class 0 read)
 
 	loggedRestart, loggedNeedTime bool // IIN bits already logged in this session
+	resuming                      bool // something of this outstation is already stored
+	overflowSeen                  bool // the overflow bit is set and already reported
 }
 
 type fragment struct {
@@ -194,6 +196,14 @@ func (s *session) loop(ctx context.Context) error {
 		"host": s.o.Host, "port": s.o.Port, "outstation": s.o.Outstation, "master": s.o.Master})
 	if err := s.emitRaw(hello, nil); err != nil {
 		return err
+	}
+	if s.resuming {
+		// The outstation keeps what nobody confirmed, so the session continues what is stored: an overflow from here on
+		// means that events were lost since then. Without history, the bit only says that nobody was polling.
+		resume, _ := json.Marshal(map[string]any{"type": "resume", "accepted": true})
+		if err := s.emitRaw(resume, nil); err != nil {
+			return err
+		}
 	}
 	enabled, _ := json.Marshal(map[string]any{"type": "enabled", "at": stamp(time.Now())})
 	if err := s.emitRaw(enabled, nil); err != nil {
@@ -326,7 +336,12 @@ func (s *session) handle(r dnp3.Response, reason string) error {
 		s.loggedNeedTime = true
 		s.o.Logf("dnp3: outstation asks for time (IIN1.4): its event time stamps are stored as not synchronized")
 	}
-	ovfl := r.IIN&dnp3.IINEventBufferOverflow != 0
+	// The bit stays set until the outstation has room again: each overflow is reported once, not on every poll.
+	overflow := r.IIN&dnp3.IINEventBufferOverflow != 0
+	if !overflow {
+		s.overflowSeen = false
+	}
+	ovfl := overflow && !s.overflowSeen
 	if reason == reasonTelemetry || (len(r.Points) == 0 && !ovfl) {
 		// Telemetry snapshots and fragments with only analog or counter events are not stored as events.
 		if r.NeedsConfirm() {
@@ -343,6 +358,7 @@ func (s *session) handle(r dnp3.Response, reason string) error {
 		return errStopped // not stored: no confirmation, the outstation keeps the events for the next session
 	}
 	s.reports++
+	s.overflowSeen = overflow
 	if r.NeedsConfirm() {
 		return s.send(dnp3.Confirm(r.Seq(), r.Unsolicited()))
 	}

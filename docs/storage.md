@@ -91,8 +91,8 @@ LIMIT 10;
 | While listening | Not confirmed, so the device keeps them. The agent closes the session and tries again, waiting from 5 seconds to 5 minutes | Lost, with a message in the log |
 
 The device keeps events only while they fit in its buffer. When it says that the buffer overflowed, the agent stores a
-`gap` row, except at the start of a session: **events lost while the agent was disconnected are only reported in the
-log** (`overflow flag while history is unknown`), because a device that nobody was reading also sends that flag.
+`gap` row, one for each overflow, also when it happened while the agent was disconnected. The first time the agent connects
+to a device, the overflow only goes to the log: a device that nobody was reading usually reports one.
 
 ## Metrics
 
