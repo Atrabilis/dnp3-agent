@@ -2,7 +2,7 @@
 // reclosers) into PostgreSQL, through github.com/atrabilis/relay-events, and optionally periodic telemetry snapshots
 // (binary inputs, analog inputs and counters) into a shadow table. Modes:
 //
-//	listen  run continuously for one device (-device): poll events, store them, confirm them only once stored
+//	listen  run continuously for one device (--device): poll events, store them, confirm them only once stored
 //	check         read-only: read class 0 (current state) once and print it
 //	check-events  read-only: read class 1-3 events once and print them, without confirming (they stay in the
 //	              outstation for the real master)
@@ -50,13 +50,19 @@ func main() {
 	if err != nil {
 		log.Fatalf("config: %v", err)
 	}
+	// Reading a device once needs no database, so those modes accept a file without output.
+	if *checkConfig || *mode == "listen" {
+		if err := cfg.validateOutput(); err != nil {
+			log.Fatalf("config: %s: %v", *configPath, err)
+		}
+	}
 	if *checkConfig {
 		fmt.Printf("config OK: %d device(s)\n", len(cfg.Devices))
 		return
 	}
 	d, ok := cfg.Find(*deviceName)
 	if !ok {
-		log.Fatalf("-device %q is not in the config", *deviceName)
+		log.Fatalf("--device %q is not in the config", *deviceName)
 	}
 	o := options(d)
 	switch *mode {
@@ -67,7 +73,7 @@ func main() {
 	case "listen":
 		os.Exit(runListen(cfg, d, o, *envPath, *metricsFile))
 	default:
-		log.Fatalf("-mode %q: must be listen, check or check-events", *mode)
+		log.Fatalf("--mode %q: must be listen, check or check-events", *mode)
 	}
 }
 

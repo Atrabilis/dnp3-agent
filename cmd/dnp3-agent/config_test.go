@@ -29,7 +29,11 @@ func load(t *testing.T, body string) (*Config, error) {
 	if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	return Load(p)
+	c, err := Load(p)
+	if err != nil {
+		return nil, err
+	}
+	return c, c.validateOutput()
 }
 
 func TestConfigTelemetry(t *testing.T) {
@@ -61,5 +65,21 @@ func TestConfigRejects(t *testing.T) {
 		if _, err := load(t, body); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
+	}
+}
+
+// The modes that only read a device accept a file without the output section.
+func TestConfigWithoutOutput(t *testing.T) {
+	body, _, _ := strings.Cut(baseConfig, "output:")
+	p := filepath.Join(t.TempDir(), "c.yml")
+	if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Load(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.validateOutput(); err == nil {
+		t.Error("listen accepted a file without output")
 	}
 }
