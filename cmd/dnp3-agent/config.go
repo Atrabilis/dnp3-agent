@@ -55,7 +55,8 @@ type Output struct {
 	PostgresShadow *pgconn.Config `yaml:"postgres_shadow"`
 }
 
-// Load reads and validates a configuration file; unknown keys are rejected.
+// Load reads a configuration file and validates everything but the output section (see validateOutput); unknown keys
+// are rejected.
 func Load(path string) (*Config, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -106,6 +107,11 @@ func (c *Config) validate() error {
 			}
 		}
 	}
+	return nil
+}
+
+// validateOutput checks the output section, which only the listen mode uses.
+func (c *Config) validateOutput() error {
 	if err := checkPG("postgres_events", c.Output.PostgresEvents); err != nil {
 		return err
 	}

@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.4.0 (2026-12-31)
+
+### Changed
+
+- `check` and `check-events` accept a configuration without the `output` section: they only read the device. `listen` and `--check-config` still require it.
+- README rewritten after the [Standard Readme](https://github.com/RichardLitt/standard-readme) specification. The reference moved to `docs/configuration.md`, `docs/storage.md` and `docs/dnp3.md`, and building and testing to `CONTRIBUTING.md`. A test fails when a key of the configuration is not documented.
+
+### Fixed
+
+- Docs: the README said that a buffer overflow is recorded as a gap except in the very first session. It is not recorded at the start of any session, only logged.
+
 ## v0.3.0 (2026-12-31)
 
 ### Changed
